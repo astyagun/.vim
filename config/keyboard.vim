@@ -63,7 +63,7 @@ noremap <D-C-}> :+tabmove<CR>
 
 " Paste {{{
 
-map <D-v> "+pgV=
+map <D-v> "+p
 imap <D-v> <C-o>:setl paste<CR><C-r>+<C-o>:setl nopaste<CR>
 cmap <D-v> <C-r>+
 
