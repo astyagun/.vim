@@ -184,8 +184,6 @@ endfunction
 " function s:VimwikiFetchIMDbRating {{{
 
 function! s:VimwikiFetchIMDbRating() abort
-  " Original: 0/imdb\.com<CR>yiuo<Esc>p!!xargs xh get -b <Bar> htmlq --text '[data-testid=hero-rating-bar__aggregate-rating__score]' <Bar> head -n1<CR>f/D0DkwPa <Esc>jdd
-
   if empty(matchstr(getline(line(".")), '\v^\s*-( \d+\.\d| \?)* +\[.+\]\(https://(www|m)\.imdb\.com/title/tt\d+/.*\)\s*$'))
     echoe "Given line doesn't match expected format"
     return
@@ -201,42 +199,30 @@ function! s:VimwikiFetchIMDbRating() abort
     substitute/\v\((https:\/\/www\.imdb\.com\/title\/tt\d+\/).*\)/(\1)/
   endif
 
-  let l:line = getline(line("."))
-
-  " Find IMDb URL and IMDb ID in current line
-  let l:imdb_url = matchstr(l:line, '\vhttps://www\.imdb\.com/title/tt\d+')
-  if empty(l:imdb_url)
+  " Find IMDb ID in current line
+  let l:tconst = matchstr(getline(line(".")), '\v\(https://(www|m)\.imdb\.com/title/\zstt\d+')
+  if empty(l:tconst)
     echoe "No IMDb URL found in current line"
     return
   endif
 
-  " Fetch IMDb rating
-  let l:imdb_fetch_command = $"webpage {l:imdb_url}"
-  let l:imdb_page = system(l:imdb_fetch_command)
-  if v:shell_error || empty(l:imdb_page)
-    echoe "Error fetching IMDb page"
+  " Fetch rating from the local catalog
+  let l:result = system($'mdb-find {l:tconst} --fields avg_rating')
+  if v:shell_error
+    echoe "mdb-find failed for " . l:tconst . " (catalog missing? run mdb-import)"
     return
   endif
-  let l:imdb_raw_rating = systemlist(
-        \ "htmlq --text '[data-testid=hero-rating-bar__aggregate-rating__score]'",
-        \ l:imdb_page
-        \ )[0]
-  if v:shell_error || empty(l:imdb_raw_rating)
-    echoe "Error fetching IMDb rating"
+  let l:imdb_rating = matchstr(l:result, '\v:\s*\zs\d+(\.\d+)?')
+  if empty(l:imdb_rating)
+    echoe "No IMDb rating for " . l:tconst
     return
   endif
-  let l:imdb_rating = substitute(l:imdb_raw_rating, "/10$", "", "")
   let l:imdb_rating = printf("%.1f", str2float(l:imdb_rating))
-
-  if match(l:imdb_rating, '\v\zs\d(\.\d)?\ze') < 0
-    echoe "Error, rating doesn't match expected pattern: " . l:imdb_rating
-    return
-  endif
 
   echom "Fetched rating from IMDb: " . l:imdb_rating
 
   " Add rating to current line
-  let l:new_line = substitute(l:line, '\v^(\s*(- )?)(.*)$', $'\1{l:imdb_rating} \3', "")
+  let l:new_line = substitute(getline(line(".")), '\v^(\s*(- )?)(.*)$', $'\1{l:imdb_rating} \3', "")
   call setline(line("."), l:new_line)
 endfunction
 
