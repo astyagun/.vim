@@ -21,6 +21,7 @@ let g:ale_linter_aliases = {
 " Ruby: disable Brakeman, that works on the whole project and is slow
 " Zsh: has only "shell" by default
 let g:ale_linters = {
+      \   "jsonc": ["biome", "vscodejson"],
       \   "ruby": ["ruby", "rubocop", "reek", "solargraph"],
       \   "zsh":  ["shell", "shellcheck", "bash-language-server"]
       \ }
@@ -45,7 +46,7 @@ command! -range ALERubocopFix <line1>,<line2>call <SID>ALERubocopFix()
 
 set omnifunc=ale#completion#OmniFunc
 
-" Enable completion in JSON {{{ "
+" Enable completion in JSON and JSONC {{{ "
 
 " vscode-json-language-server advertises completion only when the client
 " declares completionItem.snippetSupport, which ALE hardcodes to false, so ALE
@@ -53,7 +54,7 @@ set omnifunc=ale#completion#OmniFunc
 " starts, using ALE's public autoload API.
 function! s:ALEJsonEnableCompletion() abort
   for [l:id, l:conn] in items(ale#lsp#GetConnections())
-    if get(l:conn, "language", "") isnot# "json"
+    if index(["json", "jsonc"], get(l:conn, "language", "")) < 0
       continue
     endif
 
@@ -70,7 +71,7 @@ augroup ale_json_completion
   autocmd User ALELSPStarted call <SID>ALEJsonEnableCompletion()
 augroup END
 
-" }}} Enable completion in JSON "
+" }}} Enable completion in JSON and JSONC "
 
 " Enable hover on K {{{ "
 
