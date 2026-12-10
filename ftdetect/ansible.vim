@@ -5,6 +5,6 @@ augroup END
 
 function! s:DetectAnsible() abort
   if filereadable('ansible.cfg')
-    setf yaml.ansible
+    set filetype=yaml.ansible
   endif
 endfunction
